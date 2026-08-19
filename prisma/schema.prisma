@@ -1,0 +1,616 @@
+// Growth Platform — database schema.
+//
+// Written to be Postgres-portable: no Prisma `enum` blocks (SQLite has no
+// native enum support) — allowed values are documented in comments and
+// enforced with Zod at the application boundary instead. To move to
+// Postgres for production: change `datasource.provider` to "postgresql",
+// point DATABASE_URL at a Postgres connection string, swap the driver
+// adapter in `src/lib/prisma.ts` from `PrismaBetterSqlite3` to `PrismaPg`,
+// and re-run `prisma migrate dev`. See README.md for the full walkthrough.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ============================================================================
+// Auth (Auth.js / NextAuth adapter tables)
+// ============================================================================
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// role: "USER" | "ADMIN"
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  passwordHash  String?
+  // Auth.js's Prisma adapter expects a `name` column (used for OAuth
+  // sign-ups). The app's real display name lives on Profile.displayName —
+  // this only backs the adapter + session.user.name fallback.
+  name          String?
+  image         String?
+  role          String    @default("USER")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts               Account[]
+  sessions               Session[]
+  profile                Profile?
+  settings               UserSettings?
+  notificationPreference NotificationPreference?
+
+  goals            Goal[]
+  habits           Habit[]
+  habitCompletions HabitCompletion[]
+  streak           UserStreak?
+  xpTransactions   XPTransaction[]
+  coinTransactions CoinTransaction[]
+  badges           UserBadge[]
+
+  challengeParticipations ChallengeParticipant[]
+
+  posts    CommunityPost[]
+  comments Comment[]
+  supports Support[]
+
+  following FollowEdge[] @relation("follower")
+  followers FollowEdge[] @relation("following")
+
+  reportsFiled    Report[] @relation("reporter")
+  blocksInitiated Block[]  @relation("blocker")
+  blocksReceived  Block[]  @relation("blocked")
+
+  courseProgress    CourseProgress[]
+  lessonCompletions LessonCompletion[]
+
+  notifications   Notification[]
+  aiConversations AIConversation[]
+  weeklyReviews   WeeklyReview[]
+}
+
+// ============================================================================
+// Profile & Settings
+// ============================================================================
+
+model Profile {
+  id          String  @id @default(cuid())
+  userId      String  @unique
+  username    String  @unique
+  displayName String
+  bio         String?
+  avatarUrl   String?
+
+  level Int @default(1)
+  xp    Int @default(0)
+  coins Int @default(0)
+
+  // Privacy controls (spec §32)
+  isPublic           Boolean @default(true)
+  publicHabits       Boolean @default(true)
+  publicAchievements Boolean @default(true)
+  aiDataUsageConsent Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// theme: "light" | "dark" | "system"
+model UserSettings {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  theme        String   @default("system")
+  locale       String   @default("en")
+  timezone     String   @default("UTC")
+  weekStartsOn Int      @default(1)
+  tier         String   @default("FREE") // FREE | PREMIUM — monetization architecture, spec §36
+  onboardingCompletedAt DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// Goals & Habits
+// ============================================================================
+
+// status: "ACTIVE" | "COMPLETED" | "ARCHIVED"
+model Goal {
+  id          String    @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  category    String
+  targetDate  DateTime?
+  status      String    @default("ACTIVE")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habits       Habit[]
+  progressLogs GoalProgress[]
+}
+
+model GoalProgress {
+  id            String   @id @default(cuid())
+  goalId        String
+  note          String?
+  progressValue Int
+  createdAt     DateTime @default(now())
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+}
+
+// category: "Health" | "Fitness" | "Learning" | "Productivity" | "Finance" |
+//   "Relationships" | "Mindfulness" | "Personal Growth" | "Custom"
+// frequencyType: "DAILY" | "WEEKDAYS" | "SPECIFIC_DAYS" | "WEEKLY" | "CUSTOM"
+// difficulty: "EASY" | "MEDIUM" | "HARD"
+// status: "ACTIVE" | "PAUSED" | "ARCHIVED"
+model Habit {
+  id     String  @id @default(cuid())
+  userId String
+  goalId String?
+
+  name        String
+  description String?
+  icon        String  @default("Sparkles")
+  category    String
+  color       String  @default("#6366F1")
+
+  frequencyType   String
+  frequencyConfig Json?
+  targetPerPeriod Int    @default(1)
+
+  reminderTime String?
+  difficulty   String  @default("MEDIUM")
+  xpReward     Int     @default(10)
+  coinReward   Int     @default(2)
+
+  status    String    @default("ACTIVE")
+  startDate DateTime  @default(now())
+  endDate   DateTime?
+  notes     String?
+
+  currentStreak   Int       @default(0)
+  bestStreak      Int       @default(0)
+  lastCompletedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal        Goal?             @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  completions HabitCompletion[]
+}
+
+model HabitCompletion {
+  id              String   @id @default(cuid())
+  habitId         String
+  userId          String
+  date            DateTime // calendar day this completion counts for (midnight-normalized)
+  completedAt     DateTime @default(now())
+  note            String?
+  durationMinutes Int?
+  xpEarned        Int      @default(0)
+  coinsEarned     Int      @default(0)
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, date])
+}
+
+model UserStreak {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  currentStreak  Int       @default(0)
+  bestStreak     Int       @default(0)
+  lastActiveDate DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// Gamification: XP, coins, levels, badges
+// ============================================================================
+
+// sourceType: "HABIT" | "STREAK" | "CHALLENGE" | "COURSE" | "GOAL" | "COMMUNITY" | "ADMIN"
+model XPTransaction {
+  id         String   @id @default(cuid())
+  userId     String
+  amount     Int
+  reason     String
+  sourceType String
+  sourceId   String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CoinTransaction {
+  id         String   @id @default(cuid())
+  userId     String
+  amount     Int
+  reason     String
+  sourceType String
+  sourceId   String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Reference table for the XP curve (seeded) — lets the curve be tuned from
+// data instead of hard-coded constants scattered through the app.
+model Level {
+  level      Int     @id
+  xpRequired Int     @unique
+  title      String?
+}
+
+// category: "STREAK" | "CONSISTENCY" | "GOAL" | "LEARNING" | "COMMUNITY" | "CHALLENGE"
+model Badge {
+  id          String @id @default(cuid())
+  key         String @unique
+  name        String
+  description String
+  icon        String
+  category    String
+  criteria    Json // e.g. { "type": "STREAK", "threshold": 3 }
+  xpReward    Int    @default(0)
+  coinReward  Int    @default(0)
+
+  users UserBadge[]
+}
+
+model UserBadge {
+  id         String   @id @default(cuid())
+  userId     String
+  badgeId    String
+  unlockedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+}
+
+// ============================================================================
+// Challenges
+// ============================================================================
+
+model Challenge {
+  id           String    @id @default(cuid())
+  title        String
+  description  String
+  category     String
+  durationDays Int
+  startDate    DateTime?
+  xpReward     Int       @default(100)
+  coinReward   Int       @default(20)
+  badgeId      String?
+  isFeatured   Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+
+  participants ChallengeParticipant[]
+}
+
+// status: "ACTIVE" | "COMPLETED" | "LEFT"
+model ChallengeParticipant {
+  id            String    @id @default(cuid())
+  challengeId   String
+  userId        String
+  joinedAt      DateTime  @default(now())
+  progress      Int       @default(0)
+  daysCompleted Int       @default(0)
+  completedAt   DateTime?
+  status        String    @default("ACTIVE")
+
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, userId])
+}
+
+// ============================================================================
+// Community
+// ============================================================================
+
+// type: "ACHIEVEMENT" | "PROGRESS" | "STRUGGLE" | "QUESTION"
+// visibility: "PUBLIC" | "FOLLOWERS" | "PRIVATE"
+// moderationStatus: "VISIBLE" | "HIDDEN" | "REMOVED"
+model CommunityPost {
+  id               String   @id @default(cuid())
+  userId           String
+  type             String
+  content          String
+  metadata         Json?
+  visibility       String   @default("PUBLIC")
+  moderationStatus String   @default("VISIBLE")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments Comment[]
+  supports Support[]
+  reports  Report[]
+}
+
+// moderationStatus: "VISIBLE" | "HIDDEN" | "REMOVED"
+model Comment {
+  id               String   @id @default(cuid())
+  postId           String
+  userId           String
+  parentId         String?
+  content          String
+  moderationStatus String   @default("VISIBLE")
+  createdAt        DateTime @default(now())
+
+  post    CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  Comment?      @relation("replies", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  replies Comment[]     @relation("replies")
+  reports Report[]
+}
+
+// "Support" is the encouragement/like primitive — deliberately named to
+// keep the product away from vanity-metric framing (spec §12).
+model Support {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+}
+
+model FollowEdge {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+}
+
+// targetType: "POST" | "COMMENT" | "USER"
+// status: "OPEN" | "REVIEWED" | "DISMISSED" | "ACTIONED"
+model Report {
+  id           String   @id @default(cuid())
+  reporterId   String
+  targetType   String
+  postId       String?
+  commentId    String?
+  targetUserId String?
+  reason       String
+  details      String?
+  status       String   @default("OPEN")
+  createdAt    DateTime @default(now())
+
+  reporter User           @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  post     CommunityPost? @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment  Comment?       @relation(fields: [commentId], references: [id], onDelete: Cascade)
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+}
+
+// ============================================================================
+// Courses (lightweight, per plan Phase 1)
+// ============================================================================
+
+// level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED"
+model Course {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  category    String
+  level       String   @default("BEGINNER")
+  coverColor  String   @default("#6366F1")
+  isPremium   Boolean  @default(false)
+  xpReward    Int      @default(50)
+  createdAt   DateTime @default(now())
+
+  modules  CourseModule[]
+  progress CourseProgress[]
+}
+
+model CourseModule {
+  id       String @id @default(cuid())
+  courseId String
+  title    String
+  order    Int
+
+  course  Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons CourseLesson[]
+}
+
+// type: "TEXT" | "VIDEO" | "QUIZ" | "EXERCISE" | "HABIT_ASSIGNMENT"
+model CourseLesson {
+  id       String @id @default(cuid())
+  moduleId String
+  title    String
+  type     String
+  content  Json
+  xpReward Int    @default(15)
+  order    Int
+
+  module      CourseModule       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  completions LessonCompletion[]
+}
+
+// status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED"
+model CourseProgress {
+  id              String    @id @default(cuid())
+  userId          String
+  courseId        String
+  status          String    @default("IN_PROGRESS")
+  progressPercent Int       @default(0)
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model LessonCompletion {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  xpEarned    Int      @default(0)
+  completedAt DateTime @default(now())
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson CourseLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+// ============================================================================
+// Notifications
+// ============================================================================
+
+// type: "HABIT_REMINDER" | "STREAK_REMINDER" | "CHALLENGE_REMINDER" |
+//   "COURSE_REMINDER" | "AI_MOTIVATION" | "COMMUNITY_INTERACTION" |
+//   "ACHIEVEMENT" | "WEEKLY_REVIEW"
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model NotificationPreference {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  habitReminders       Boolean @default(true)
+  streakReminders      Boolean @default(true)
+  challengeReminders   Boolean @default(true)
+  courseReminders      Boolean @default(true)
+  aiMotivation         Boolean @default(true)
+  communityInteraction Boolean @default(true)
+  achievementAlerts    Boolean @default(true)
+  weeklyReview         Boolean @default(true)
+
+  quietHoursStart String?
+  quietHoursEnd   String?
+
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// AI Coach
+// ============================================================================
+
+model AIConversation {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String   @default("New conversation")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AIMessage[]
+}
+
+// role: "USER" | "ASSISTANT"
+model AIMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String
+  content        String
+  createdAt      DateTime @default(now())
+
+  conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// Weekly Review
+// ============================================================================
+
+model WeeklyReview {
+  id                String   @id @default(cuid())
+  userId            String
+  weekStart         DateTime
+  weekEnd           DateTime
+  overallCompletion Int
+  bestHabitId       String?
+  bestHabitRate     Int?
+  weakestHabitId    String?
+  weakestHabitRate  Int?
+  bestStreak        Int
+  xpEarned          Int
+  aiRecommendation  String
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStart])
+}
