@@ -104,3 +104,9 @@ Deliberately out of scope for this pass (flagged in the code, not silently dropp
 | `npm run db:studio` | Prisma Studio (browse the local database) |
 | `npm run db:reset` | Drop and recreate the local database from migrations |
 | `npm run lint` | ESLint |
+
+
+
+
+hello i am personalized ai 
+
