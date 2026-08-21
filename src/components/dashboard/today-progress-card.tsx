@@ -29,7 +29,7 @@ export function TodayProgressCard({
         />
         <div className="flex items-center gap-4 pt-1 text-sm">
           <span className="font-medium text-xp">+{xpEarnedToday} XP</span>
-          <span className="font-medium text-coin-foreground">+{coinsEarnedToday} coins</span>
+          <span className="font-medium text-coin">+{coinsEarnedToday} coins</span>
           <span className="ml-auto text-xs text-muted-foreground">{percent}% complete</span>
         </div>
       </CardContent>

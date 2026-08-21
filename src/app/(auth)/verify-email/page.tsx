@@ -12,13 +12,12 @@ function VerifyEmailBody() {
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
   const token = searchParams.get("token") ?? "";
-  const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "success" | "error">(() =>
+    !email || !token ? "error" : "loading"
+  );
 
   useEffect(() => {
-    if (!email || !token) {
-      setStatus("error");
-      return;
-    }
+    if (!email || !token) return;
     api
       .post("/api/auth/verify-email", { email, token })
       .then(() => setStatus("success"))
@@ -44,7 +43,7 @@ function VerifyEmailBody() {
   return (
     <div className="flex flex-col items-center gap-3 text-center">
       <div className="flex h-14 w-14 items-center justify-center rounded-full bg-success/15">
-        <DynamicIcon name="CheckCircle2" className="h-7 w-7 text-success" />
+        <DynamicIcon name="CircleCheckBig" className="h-7 w-7 text-success" />
       </div>
       <p className="text-sm text-muted-foreground">Your email is verified.</p>
       <Button render={<Link href="/dashboard">Go to dashboard</Link>} />

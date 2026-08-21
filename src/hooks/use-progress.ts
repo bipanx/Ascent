@@ -10,6 +10,7 @@ export interface ProgressResponse {
   mostConsistentDay: string;
   mostCommonMissedHabit: string | null;
   streak: { current: number; best: number };
+  consistencyScore: number;
 }
 
 export function useProgress() {

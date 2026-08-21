@@ -126,6 +126,30 @@ export const DIFFICULTY_BASE_REWARD: Record<Difficulty, { xp: number; coins: num
   HARD: { xp: 18, coins: 4 },
 };
 
+/** A habit completion's status: fully done, or a partial (reduced) effort. */
+export type CompletionStatus = "DONE" | "PARTIAL";
+
+/**
+ * A partial-completion day earns half the normal reward — enough to still
+ * feel like progress (spec §7 "partial completion should still contribute
+ * appropriately") without diluting the incentive to fully finish. Streaks
+ * and streak-milestone bonuses are NOT scaled by this — see complete-habit.ts.
+ */
+export const PARTIAL_COMPLETION_RATIO = 0.5;
+
+export function scaleRewardForStatus(
+  reward: { xp: number; coins: number },
+  status: CompletionStatus
+): { xp: number; coins: number } {
+  if (status !== "PARTIAL") return reward;
+  return {
+    // Math.max(1, ...) so a partial day never rounds down to "0 XP earned" —
+    // showing up should always feel like something, even scaled down.
+    xp: reward.xp > 0 ? Math.max(1, Math.round(reward.xp * PARTIAL_COMPLETION_RATIO)) : 0,
+    coins: Math.round(reward.coins * PARTIAL_COMPLETION_RATIO),
+  };
+}
+
 /** Milestone days that award a bonus on top of the normal completion reward. */
 export const STREAK_MILESTONES = [3, 7, 14, 21, 30, 60, 100, 180, 365] as const;
 
@@ -142,6 +166,10 @@ export const XP_RULES = {
   DEFAULT_LESSON_COMPLETION: { xp: 15, coins: 3 },
   COMMUNITY_SUPPORT_GIVEN: { xp: 2, coins: 0 },
   COMMUNITY_HELPFUL_COMMENT: { xp: 5, coins: 1 },
+  // Flat, non-difficulty-scaled reward for finishing a Task (spec §4 — tasks
+  // are one-time actions, not a habit-style streak system; §38 explicitly
+  // forbids treating task completion as a bigger reward surface than habits).
+  TASK_COMPLETION: { xp: 5, coins: 1 },
 };
 
 // ---------------------------------------------------------------------------

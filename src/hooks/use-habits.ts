@@ -22,6 +22,10 @@ export interface Habit {
   lastCompletedAt: string | null;
   notes: string | null;
   goalId: string | null;
+  startDate: string;
+  createdAt: string;
+  completedToday?: boolean;
+  todayCompletionStatus?: "DONE" | "PARTIAL" | null;
 }
 
 export function useHabits(status?: string) {
@@ -31,10 +35,20 @@ export function useHabits(status?: string) {
   });
 }
 
+export function useHabit(id: string) {
+  return useQuery({
+    queryKey: ["habit", id],
+    queryFn: () => api.get<{ habit: Habit }>(`/api/habits/${id}`),
+    enabled: !!id,
+  });
+}
+
 function invalidateAll(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ["habits"] });
+  queryClient.invalidateQueries({ queryKey: ["habit"] });
   queryClient.invalidateQueries({ queryKey: ["dashboard"] });
   queryClient.invalidateQueries({ queryKey: ["progress"] });
+  queryClient.invalidateQueries({ queryKey: ["habit-completions"] });
 }
 
 export function useCreateHabit() {
@@ -73,7 +87,8 @@ export function useDuplicateHabit() {
 export function useCompleteHabitMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.post(`/api/habits/${id}/complete`),
+    mutationFn: ({ id, status }: { id: string; status?: "DONE" | "PARTIAL" }) =>
+      api.post(`/api/habits/${id}/complete`, { status: status ?? "DONE" }),
     onSuccess: () => invalidateAll(queryClient),
   });
 }

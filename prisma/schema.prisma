@@ -105,6 +105,28 @@ model User {
   notifications   Notification[]
   aiConversations AIConversation[]
   weeklyReviews   WeeklyReview[]
+
+  tasks         Task[]
+  aiActions     AIAction[]
+  dailyCheckIns DailyCheckIn[]
+  dailyPlans    DailyPlan[]
+
+  financialAccounts       FinancialAccount[]
+  financialCategories     FinancialCategory[]
+  financialTransactions   FinancialTransaction[]
+  budgets                 Budget[]
+  savingsGoals            SavingsGoal[]
+  savingsContributions    SavingsContribution[]
+  investments             Investment[]
+  investmentValueUpdates  InvestmentValueUpdate[]
+  assets                  Asset[]
+  liabilities             Liability[]
+  monthlyFinancialReviews MonthlyFinancialReview[]
+
+  notes          Note[]
+  manifestations Manifestation[]
+
+  lifeEvents LifeEvent[]
 }
 
 // ============================================================================
@@ -137,16 +159,16 @@ model Profile {
 
 // theme: "light" | "dark" | "system"
 model UserSettings {
-  id           String   @id @default(cuid())
-  userId       String   @unique
-  theme        String   @default("system")
-  locale       String   @default("en")
-  timezone     String   @default("UTC")
-  weekStartsOn Int      @default(1)
-  tier         String   @default("FREE") // FREE | PREMIUM — monetization architecture, spec §36
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  theme                 String    @default("system")
+  locale                String    @default("en")
+  timezone              String    @default("UTC")
+  weekStartsOn          Int       @default(1)
+  tier                  String    @default("FREE") // FREE | PREMIUM — monetization architecture, spec §36
   onboardingCompletedAt DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -170,6 +192,8 @@ model Goal {
   user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   habits       Habit[]
   progressLogs GoalProgress[]
+  tasks        Task[]
+  savingsGoals SavingsGoal[]
 }
 
 model GoalProgress {
@@ -222,6 +246,7 @@ model Habit {
   user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   goal        Goal?             @relation(fields: [goalId], references: [id], onDelete: SetNull)
   completions HabitCompletion[]
+  tasks       Task[]
 }
 
 model HabitCompletion {
@@ -230,6 +255,8 @@ model HabitCompletion {
   userId          String
   date            DateTime // calendar day this completion counts for (midnight-normalized)
   completedAt     DateTime @default(now())
+  // status: "DONE" | "PARTIAL"
+  status          String   @default("DONE")
   note            String?
   durationMinutes Int?
   xpEarned        Int      @default(0)
@@ -253,10 +280,59 @@ model UserStreak {
 }
 
 // ============================================================================
+// Tasks (P2 — one-time/irregular actions, distinct from repeated Habits;
+// spec §4-5. Tasks deliberately never touch UserStreak/Habit streak fields.)
+// ============================================================================
+
+// priority: "MUST_DO" | "SHOULD_DO" | "COULD_DO" (spec §16 — AI can
+//   recommend, user always confirms/changes; never silently overwritten)
+// status: "TODO" | "IN_PROGRESS" | "DONE" | "SKIPPED" | "CANCELLED"
+model Task {
+  id     String @id @default(cuid())
+  userId String
+
+  title       String
+  description String?
+
+  // Kept as separate date + "HH:mm" time (mirrors Habit.reminderTime)
+  // rather than one combined DateTime, so the UI can offer a plain date
+  // picker with an optional time, matching spec §4's field list.
+  dueDate    DateTime?
+  dueTime    String?
+  reminderAt DateTime?
+
+  priority String  @default("SHOULD_DO")
+  category String  @default("Other")
+  status   String  @default("TODO")
+  notes    String?
+
+  // Optional links into the rest of the system (spec §28). All SetNull on
+  // delete — losing the linked goal/habit/course/challenge shouldn't take
+  // the task down with it.
+  goalId      String?
+  habitId     String?
+  courseId    String?
+  challengeId String?
+
+  completedAt DateTime?
+  xpEarned    Int       @default(0)
+  coinsEarned Int       @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal      Goal?      @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  habit     Habit?     @relation(fields: [habitId], references: [id], onDelete: SetNull)
+  course    Course?    @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  challenge Challenge? @relation(fields: [challengeId], references: [id], onDelete: SetNull)
+}
+
+// ============================================================================
 // Gamification: XP, coins, levels, badges
 // ============================================================================
 
-// sourceType: "HABIT" | "STREAK" | "CHALLENGE" | "COURSE" | "GOAL" | "COMMUNITY" | "ADMIN"
+// sourceType: "HABIT" | "STREAK" | "CHALLENGE" | "COURSE" | "GOAL" | "TASK" | "COMMUNITY" | "ADMIN"
 model XPTransaction {
   id         String   @id @default(cuid())
   userId     String
@@ -334,6 +410,7 @@ model Challenge {
   createdAt    DateTime  @default(now())
 
   participants ChallengeParticipant[]
+  tasks        Task[]
 }
 
 // status: "ACTIVE" | "COMPLETED" | "LEFT"
@@ -469,6 +546,7 @@ model Course {
 
   modules  CourseModule[]
   progress CourseProgress[]
+  tasks    Task[]
 }
 
 model CourseModule {
@@ -530,7 +608,7 @@ model LessonCompletion {
 
 // type: "HABIT_REMINDER" | "STREAK_REMINDER" | "CHALLENGE_REMINDER" |
 //   "COURSE_REMINDER" | "AI_MOTIVATION" | "COMMUNITY_INTERACTION" |
-//   "ACHIEVEMENT" | "WEEKLY_REVIEW"
+//   "ACHIEVEMENT" | "WEEKLY_REVIEW" | "BUDGET_ALERT" | "SAVINGS_MILESTONE"
 model Notification {
   id        String   @id @default(cuid())
   userId    String
@@ -549,6 +627,7 @@ model NotificationPreference {
   userId String @unique
 
   habitReminders       Boolean @default(true)
+  taskReminders        Boolean @default(true)
   streakReminders      Boolean @default(true)
   challengeReminders   Boolean @default(true)
   courseReminders      Boolean @default(true)
@@ -556,6 +635,8 @@ model NotificationPreference {
   communityInteraction Boolean @default(true)
   achievementAlerts    Boolean @default(true)
   weeklyReview         Boolean @default(true)
+  budgetAlerts         Boolean @default(true)
+  savingsMilestones    Boolean @default(true)
 
   quietHoursStart String?
   quietHoursEnd   String?
@@ -581,14 +662,101 @@ model AIConversation {
 }
 
 // role: "USER" | "ASSISTANT"
+// attachmentUrl is a small data: URL (never a client-controlled remote
+// URL) — this app has no object storage configured, so a user-attached
+// file is capped small (chatAttachmentSchema in src/lib/validations/ai.ts)
+// and stored inline rather than half-building a fake upload pipeline.
 model AIMessage {
   id             String   @id @default(cuid())
   conversationId String
   role           String
   content        String
+  attachmentUrl  String?
+  attachmentName String?
+  attachmentType String?
+  attachmentSize Int?
   createdAt      DateTime @default(now())
 
   conversation AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// AI Action System (P2 — spec §6/§13/§14: the AI never writes to the
+// database directly. It proposes a structured, Zod-validated action here;
+// the user explicitly confirms (or edits, or cancels) before anything is
+// created. One row per proposal — no separate "confirmation" table, since
+// a status transition on this row *is* the confirmation record.)
+// ============================================================================
+
+// actionType: "CREATE_TASK" | "CREATE_HABIT" | "CREATE_GOAL" | "CREATE_EXPENSE" |
+//   "CREATE_INCOME" | "CREATE_SAVINGS_GOAL" | "CREATE_MANIFESTATION"
+// status: "PROPOSED" | "CONFIRMED" | "CANCELLED"
+model AIAction {
+  id             String   @id @default(cuid())
+  userId         String
+  conversationId String?
+  actionType     String
+  payload        Json
+  status         String   @default("PROPOSED")
+  resultId       String? // id of the Task/Habit/Goal created on confirm
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// Daily Check-ins (P2 — spec §8-11/§17: the floating AI bubble's "Did you
+// finish X today?" popup. One row per (user, day, kind, habit/task) —
+// the unique constraint below is what prevents the same check-in from
+// ever being asked twice in one day, i.e. the actual anti-spam mechanism.)
+// ============================================================================
+
+// kind: "HABIT" | "TASK" | "MORNING" | "MIDDAY" | "EVENING" (the last three
+//   land with the Daily Planner / Evening Review stages — this table is
+//   shaped for them now so they don't need another migration later)
+// response: "DONE" | "NOT_DONE" | "REPLIED" | null (still pending)
+model DailyCheckIn {
+  id          String    @id @default(cuid())
+  userId      String
+  date        DateTime // calendar day this check-in belongs to (midnight-normalized)
+  kind        String
+  habitId     String?
+  taskId      String?
+  question    String
+  response    String?
+  respondedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Works today because HABIT/TASK rows always have exactly one non-null
+  // FK. SQL treats each NULL as distinct, so this constraint alone won't
+  // dedupe MORNING/MIDDAY/EVENING rows (both FKs null) once those land —
+  // that code path will need an explicit findFirst-before-create instead.
+  @@unique([userId, date, kind, habitId, taskId])
+}
+
+// ============================================================================
+// Daily Plan (P2 — spec §15: the AI-generated "Good morning" summary on
+// the Today page). One row per user per calendar day — generated once and
+// cached, not regenerated on every page load. highlighted*Ids snapshot
+// which tasks/habits the plan referenced, for the Evening Review stage to
+// later compare "planned" against "actually happened".
+// ============================================================================
+
+model DailyPlan {
+  id                  String   @id @default(cuid())
+  userId              String
+  date                DateTime // midnight-normalized day this plan is for
+  summary             String
+  highlightedTaskIds  Json // string[]
+  highlightedHabitIds Json // string[]
+  createdAt           DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
 }
 
 // ============================================================================
@@ -613,4 +781,372 @@ model WeeklyReview {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, weekStart])
+}
+
+// ============================================================================
+// Personal Finance (P3 — money spec §1-38). All amounts are stored as
+// integer minor units (e.g. paisa/cents) — never Float — so budget/return/
+// net-worth math never drifts from floating-point rounding (money spec
+// §41). src/lib/money.ts converts to/from the major-unit values a form
+// or a chat message deals in. No XP/coins are ever awarded here (money
+// spec §34) — this section deliberately never references gamification.ts.
+// ============================================================================
+
+// type: "CASH" | "BANK" | "WALLET" | "SAVINGS_ACCOUNT" | "INVESTMENT_ACCOUNT" | "OTHER"
+// Manual tracking labels only (money spec §29/§31) — never connected to a
+// real bank. Optional: a transaction can exist with no account at all.
+model FinancialAccount {
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  type       String
+  currency   String   @default("NPR")
+  isArchived Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions FinancialTransaction[]
+
+  @@index([userId])
+}
+
+// kind: "EXPENSE" | "INCOME"
+// User-created categories (money spec §5's "allow custom categories
+// later"). The default category lists live in code
+// (src/lib/validations/finance.ts), same as TASK_CATEGORIES — this table
+// only holds ones a user adds themselves.
+model FinancialCategory {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  kind      String
+  icon      String   @default("Wallet")
+  color     String   @default("#6366F1")
+  createdAt DateTime @default(now())
+
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions FinancialTransaction[]
+
+  @@unique([userId, kind, name])
+  @@index([userId])
+}
+
+// type: "INCOME" | "EXPENSE"
+// paymentMethod: "CASH" | "CARD" | "BANK_TRANSFER" | "MOBILE_WALLET" | "OTHER"
+// recurrenceInterval: "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY" | null
+// One unified table for both income and expenses (money spec §4-8) — a
+// "transaction" either adds to or subtracts from the user's money, so the
+// only real difference is `type` and which category list applies.
+model FinancialTransaction {
+  id         String  @id @default(cuid())
+  userId     String
+  accountId  String?
+  categoryId String? // set only when `category` is a user-defined FinancialCategory, not a built-in default
+
+  type          String
+  amount        Int // minor units, always positive — sign comes from `type`
+  currency      String   @default("NPR")
+  category      String
+  description   String?
+  date          DateTime // calendar day (midnight-normalized) this transaction belongs to
+  time          String? // "HH:mm", optional (money spec §5)
+  paymentMethod String?
+  notes         String?
+  // Who the money went to/came from — only ever set for category="Transfer"
+  // rows created via AI Daily Capture (P6, e.g. "gave Sandesh 3000"). `type`
+  // deliberately stays INCOME/EXPENSE-only rather than gaining a third
+  // TRANSFER value, so every existing dashboard/report keyed off `type`
+  // keeps working unchanged.
+  payee         String?
+
+  isRecurring        Boolean @default(false)
+  recurrenceInterval String?
+
+  // Field-only architecture for a future receipt/attachment feature (money
+  // spec §5) — no upload UI ships with this phase.
+  attachmentUrl String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account     FinancialAccount?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  categoryRef FinancialCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([userId, date])
+  @@index([userId, category])
+  @@index([userId, type])
+}
+
+// period: "MONTHLY" | "WEEKLY" | "CUSTOM"
+// One active budget per (user, category, period) (money spec §9) — spending
+// against it is always computed live from FinancialTransaction, never
+// stored, so it can never drift out of sync with the transaction list.
+model Budget {
+  id        String    @id @default(cuid())
+  userId    String
+  category  String
+  period    String    @default("MONTHLY")
+  amount    Int // minor units
+  startDate DateTime? // only meaningful for CUSTOM
+  endDate   DateTime? // only meaningful for CUSTOM
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category, period])
+  @@index([userId])
+}
+
+// category: "EMERGENCY_FUND" | "LAPTOP" | "TRAVEL" | "EDUCATION" | "HOUSE" | "CAR" | "CUSTOM"
+// priority: "LOW" | "MEDIUM" | "HIGH"
+// status: "ACTIVE" | "COMPLETED" | "ARCHIVED"
+// Covers both "Savings Goals" (money spec §12) and "Financial Goals" (money
+// spec §20) — their fields are identical, so one model avoids a duplicate
+// goal system. `linkedGoalId` optionally surfaces this goal on the existing
+// P1 Goals page too, satisfying "integrate with the existing Goal system
+// where appropriate" without a second parallel goal model.
+model SavingsGoal {
+  id           String  @id @default(cuid())
+  userId       String
+  linkedGoalId String?
+
+  name          String
+  category      String    @default("CUSTOM")
+  targetAmount  Int // minor units
+  currentAmount Int       @default(0) // minor units — materialized, updated with each contribution
+  targetDate    DateTime?
+  description   String?
+  priority      String    @default("MEDIUM")
+  status        String    @default("ACTIVE")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkedGoal    Goal?                 @relation(fields: [linkedGoalId], references: [id], onDelete: SetNull)
+  contributions SavingsContribution[]
+
+  @@index([userId])
+}
+
+// type: "CONTRIBUTION" | "WITHDRAWAL"
+// One row per amount added to (or withdrawn from) a SavingsGoal (money
+// spec §13) — the goal's `currentAmount` is the running total; this table
+// is its full history.
+model SavingsContribution {
+  id            String   @id @default(cuid())
+  savingsGoalId String
+  userId        String
+  type          String   @default("CONTRIBUTION")
+  amount        Int // minor units, always positive
+  note          String?
+  date          DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  savingsGoal SavingsGoal @relation(fields: [savingsGoalId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([savingsGoalId])
+  @@index([userId])
+}
+
+// type: "STOCK" | "MUTUAL_FUND" | "ETF" | "BOND" | "FIXED_DEPOSIT" | "GOLD" |
+//   "REAL_ESTATE" | "CRYPTO" | "OTHER"
+// A manual tracking record only (money spec §14-16) — no trading, no
+// brokerage connection, no execution of real investments.
+model Investment {
+  id             String    @id @default(cuid())
+  userId         String
+  name           String
+  type           String
+  amountInvested Int // minor units
+  currentValue   Int // minor units — manually updated (money spec §18)
+  currency       String    @default("NPR")
+  purchaseDate   DateTime?
+  units          Float?
+  purchasePrice  Int? // minor units, per-unit
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  valueUpdates InvestmentValueUpdate[]
+
+  @@index([userId])
+}
+
+// History row written every time an investment's currentValue is manually
+// updated (money spec §18) — lets Performance show a trend, not just a
+// single snapshot.
+model InvestmentValueUpdate {
+  id            String   @id @default(cuid())
+  investmentId  String
+  userId        String
+  previousValue Int
+  newValue      Int
+  note          String?
+  createdAt     DateTime @default(now())
+
+  investment Investment @relation(fields: [investmentId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([investmentId])
+  @@index([userId])
+}
+
+// type: "CASH" | "PROPERTY" | "OTHER"
+// Manual net-worth line items for things not otherwise tracked (money spec
+// §19) — Savings and Investments are summed automatically from their own
+// modules instead of being re-entered here.
+model Asset {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  type      String
+  value     Int // minor units
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// type: "LOAN" | "CREDIT_CARD" | "OTHER"
+model Liability {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  type      String
+  balance   Int // minor units
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// The AI-generated "August Financial Review" (money spec §27) — one row
+// per user per calendar month, generated once on first request and cached,
+// exactly mirroring WeeklyReview/DailyPlan above rather than a cron job
+// (this app has no scheduler).
+model MonthlyFinancialReview {
+  id                      String   @id @default(cuid())
+  userId                  String
+  month                   DateTime // first-of-month, midnight-normalized
+  income                  Int
+  expenses                Int
+  saved                   Int
+  invested                Int
+  topCategory             String?
+  topCategoryAmount       Int?
+  savingsGoalProgress     Int? // 0-100, best-progress active goal
+  investmentReturnPercent Int?
+  aiSummary               String
+  createdAt               DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, month])
+}
+
+// ============================================================================
+// Notes & Manifestations (P4 — spec §22/§27). Two distinct, siblings-not-
+// parent-child models: Note is a normal reflection/journal feed; Manifestation
+// is the lightweight "swipe through your reminders" experience. They're kept
+// separate on purpose (spec §22 — manifestations must never clutter the
+// notes feed) even though a note can seed a manifestation via
+// POST /api/notes/[id]/manifest (spec §23), which just reads the note's
+// content client-side to prefill a normal, user-confirmed create call —
+// no FK between the two tables, since a manifestation can also be edited
+// or deleted independently of the note it came from.
+// ============================================================================
+
+// category: "Journal" | "Reflection" | "Ideas" | "Other"
+model Note {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String?
+  content   String
+  category  String   @default("Journal")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, category])
+}
+
+// category: "Personal" | "Career" | "Health" | "Money" | "Relationships" | "Learning" | "Other"
+// frequency: "DAILY" | "WEEKLY" | "OCCASIONAL" | "NEVER" — how often it's
+//   eligible to surface on the Today dashboard (spec §20-21); NEVER means
+//   "keep it in my collection but don't remind me."
+// status: "ACTIVE" | "PAUSED" | "ARCHIVED" — paused/archived/expired
+//   manifestations are excluded from both the dashboard and "Show random"
+//   (spec §13), but stay visible in the carousel under their own filter.
+model Manifestation {
+  id          String    @id @default(cuid())
+  userId      String
+  content     String
+  category    String    @default("Personal")
+  frequency   String    @default("OCCASIONAL")
+  status      String    @default("ACTIVE")
+  isFavorite  Boolean   @default(false)
+  startDate   DateTime  @default(now())
+  endDate     DateTime?
+  lastShownAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, status])
+}
+
+// ============================================================================
+// AI Daily Capture (P6). One free-form paragraph ("woke up at 6, ate 3 eggs,
+// went to the gym...") is decomposed into several LifeEvent rows — one per
+// clause — never saved as a single blob. For six types with no other
+// backing module in this app (FOOD_LOG/HEALTH_ACTIVITY/WATER_LOG/
+// WAKE_EVENT/SLEEP_EVENT/MEASUREMENT), a CONFIRMED LifeEvent *is* the
+// permanent record, not just a traceability log — its `metadata.resultType`
+// is "lifeEvent" in that case instead of pointing at another table. Every
+// other type (HABIT_COMPLETION/TASK/FINANCIAL_TRANSACTION/NOTE) still gets
+// a LifeEvent row for traceability, but the real data lives in that type's
+// own existing table, exactly as a human-initiated create would.
+// ============================================================================
+
+// type: "HABIT_COMPLETION" | "TASK" | "EVENT" | "FOOD_LOG" | "HEALTH_ACTIVITY" |
+//   "WATER_LOG" | "FINANCIAL_TRANSACTION" | "NOTE" | "WAKE_EVENT" |
+//   "SLEEP_EVENT" | "MEASUREMENT"
+// status: "PENDING_REVIEW" | "CONFIRMED" | "DISMISSED"
+model LifeEvent {
+  id     String @id @default(cuid())
+  userId String
+  // Groups every item extracted from one /api/ai/capture call — a
+  // deliberate, minimal addition beyond the spec's literal field list:
+  // SQLite can't cheaply filter by a value inside `metadata` Json, and the
+  // review screen / "Confirm All" need to query one batch efficiently.
+  batchId    String
+  sourceText String // the exact clause this item came from, not the whole paragraph
+  type       String
+  status     String @default("PENDING_REVIEW")
+  metadata   Json // the full structured item — see src/lib/validations/life-events.ts
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, batchId])
+  @@index([userId, status])
 }

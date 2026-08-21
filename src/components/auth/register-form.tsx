@@ -62,7 +62,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
               className="w-full"
               onClick={() => signIn("google", { callbackUrl: "/onboarding" })}
             >
-              <DynamicIcon name="Chrome" className="h-4 w-4" /> Continue with Google
+              <DynamicIcon name="Globe" className="h-4 w-4" /> Continue with Google
             </Button>
             <div className="flex items-center gap-3">
               <Separator className="flex-1" />

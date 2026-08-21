@@ -18,6 +18,8 @@ export interface NotificationPreference {
   communityInteraction: boolean;
   achievementAlerts: boolean;
   weeklyReview: boolean;
+  budgetAlerts: boolean;
+  savingsMilestones: boolean;
   quietHoursStart: string | null;
   quietHoursEnd: string | null;
 }

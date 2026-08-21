@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { Badge } from "@/components/ui/badge";
@@ -43,11 +44,12 @@ export function HabitCard({ habit, onEdit }: { habit: Habit; onEdit: () => void 
   const archived = habit.status === "ARCHIVED";
   const paused = habit.status === "PAUSED";
 
-  async function handleComplete() {
+  async function handleComplete(status: "DONE" | "PARTIAL") {
     try {
-      const result = await complete.mutateAsync(habit.id);
+      const result = await complete.mutateAsync({ id: habit.id, status });
+      // celebrateCompletion already toasts the XP/coins earned — a second
+      // "Nice work!" toast on top of it would just be noise.
       celebrateCompletion(result as never);
-      toast.success("Nice work!");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't complete this habit.");
     }
@@ -84,39 +86,70 @@ export function HabitCard({ habit, onEdit }: { habit: Habit; onEdit: () => void 
 
   return (
     <div className={cn("flex items-center gap-3 rounded-xl border border-border p-4", archived && "opacity-60")}>
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: `${color}1F`, color }}>
-        <DynamicIcon name={habit.icon} className="h-5 w-5" />
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-medium">{habit.name}</p>
-          {paused && <Badge variant="secondary" className="text-[10px]">Paused</Badge>}
-          {archived && <Badge variant="secondary" className="text-[10px]">Archived</Badge>}
+      <Link href={`/habits/${habit.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: `${color}1F`, color }}>
+          <DynamicIcon name={habit.icon} className="h-5 w-5" />
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-          <span>{habit.category}</span>
-          <span>·</span>
-          <span>{FREQUENCY_LABELS[habit.frequencyType]}</span>
-          <span>·</span>
-          <span>{DIFFICULTY_LABELS[habit.difficulty]}</span>
-          {habit.currentStreak > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-streak">
-              <DynamicIcon name="Flame" className="h-3 w-3" /> {habit.currentStreak}
-            </span>
-          )}
-        </div>
-      </div>
 
-      {habit.status === "ACTIVE" && (
-        <Button size="sm" variant="outline" onClick={handleComplete} disabled={complete.isPending}>
-          <DynamicIcon name="Check" className="h-4 w-4" /> Complete
-        </Button>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <p className="truncate text-sm font-medium hover:underline">{habit.name}</p>
+            {paused && <Badge variant="secondary" className="text-[10px]">Paused</Badge>}
+            {archived && <Badge variant="secondary" className="text-[10px]">Archived</Badge>}
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+            <span>{habit.category}</span>
+            <span>·</span>
+            <span>{FREQUENCY_LABELS[habit.frequencyType]}</span>
+            <span>·</span>
+            <span>{DIFFICULTY_LABELS[habit.difficulty]}</span>
+            {habit.currentStreak > 0 && (
+              <span className="inline-flex items-center gap-0.5 text-streak">
+                <DynamicIcon name="Flame" className="h-3 w-3" /> {habit.currentStreak}
+              </span>
+            )}
+          </div>
+        </div>
+      </Link>
+
+      {habit.status === "ACTIVE" && habit.todayCompletionStatus === "DONE" && (
+        <Badge className="shrink-0 gap-1 border-transparent bg-success/15 text-success" aria-label={`${habit.name} completed today`}>
+          <DynamicIcon name="Check" className="h-3.5 w-3.5" /> Completed
+        </Badge>
+      )}
+      {habit.status === "ACTIVE" && habit.todayCompletionStatus === "PARTIAL" && (
+        <Badge className="shrink-0 gap-1 border-transparent bg-primary/15 text-primary" aria-label={`${habit.name} partially completed today`}>
+          <DynamicIcon name="CircleDashed" className="h-3.5 w-3.5" /> Partial
+        </Badge>
+      )}
+      {habit.status === "ACTIVE" && !habit.todayCompletionStatus && (
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            size="icon"
+            variant="outline"
+            className="h-10 w-10 rounded-full border-primary/40 text-primary hover:bg-primary/10"
+            onClick={() => handleComplete("PARTIAL")}
+            disabled={complete.isPending}
+            aria-label={`Mark ${habit.name} as partially complete`}
+          >
+            <DynamicIcon name="CircleDashed" className="h-4 w-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-10"
+            onClick={() => handleComplete("DONE")}
+            disabled={complete.isPending}
+            aria-label={`Mark ${habit.name} as complete`}
+          >
+            <DynamicIcon name="Check" className="h-4 w-4" /> Complete
+          </Button>
+        </div>
       )}
 
       <DropdownMenu>
         <DropdownMenuTrigger className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
-          <DynamicIcon name="MoreVertical" className="h-4 w-4" />
+          <DynamicIcon name="EllipsisVertical" className="h-4 w-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={onEdit}>

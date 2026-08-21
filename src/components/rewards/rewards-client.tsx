@@ -41,7 +41,7 @@ export function RewardsClient() {
         <Card>
           <CardContent className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-coin/20">
-              <DynamicIcon name="Coins" className="h-5 w-5 text-coin-foreground" />
+              <DynamicIcon name="Coins" className="h-5 w-5 text-coin" />
             </div>
             <div>
               <p className="font-heading text-xl font-semibold">{profile.coins}</p>
@@ -78,7 +78,7 @@ export function RewardsClient() {
               <div
                 className={cn(
                   "flex h-12 w-12 items-center justify-center rounded-full",
-                  badge.unlocked ? "bg-coin/20 text-coin-foreground" : "bg-muted text-muted-foreground"
+                  badge.unlocked ? "bg-coin/20 text-coin" : "bg-muted text-muted-foreground"
                 )}
               >
                 <DynamicIcon name={badge.unlocked ? badge.icon : "Lock"} className="h-5 w-5" />
@@ -112,7 +112,7 @@ export function RewardsClient() {
             {coinHistory.map((tx) => (
               <div key={tx.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm">
                 <span className="truncate text-muted-foreground">{tx.reason}</span>
-                <span className="shrink-0 font-medium text-coin-foreground">
+                <span className="shrink-0 font-medium text-coin">
                   +{tx.amount} · {formatDate(tx.createdAt)}
                 </span>
               </div>

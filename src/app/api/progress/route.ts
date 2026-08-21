@@ -101,6 +101,22 @@ export async function GET() {
 
     const streak = await prisma.userStreak.findUnique({ where: { userId } });
 
+    // --- Consistency Score (spec §33) — a transparent blend of three
+    // things, not an opaque number: how often habits get done (50%), how
+    // long the current streak has run (30%, capped at a 30-day streak so
+    // it can't dominate forever), and how *even* completion has been day to
+    // day rather than swinging between all-or-nothing (20%, via std. dev.
+    // of the daily completion rate — lower spread = higher score).
+    const completionComponent = habitTrends.length
+      ? habitTrends.reduce((sum, h) => sum + h.completionRate, 0) / habitTrends.length
+      : 0;
+    const streakComponent = Math.min(100, ((streak?.currentStreak ?? 0) / 30) * 100);
+    const percents = dailyCompletionRate.map((d) => d.percent);
+    const meanPercent = percents.reduce((sum, p) => sum + p, 0) / percents.length;
+    const variance = percents.reduce((sum, p) => sum + (p - meanPercent) ** 2, 0) / percents.length;
+    const consistencyComponent = Math.max(0, 100 - Math.sqrt(variance));
+    const consistencyScore = Math.round(0.5 * completionComponent + 0.3 * streakComponent + 0.2 * consistencyComponent);
+
     return NextResponse.json({
       dailyCompletionRate,
       xpHistory: dayBuckets.map((b) => ({ date: b.date, xp: b.xp })),
@@ -110,6 +126,7 @@ export async function GET() {
       mostConsistentDay,
       mostCommonMissedHabit: mostMissed?.name ?? null,
       streak: { current: streak?.currentStreak ?? 0, best: streak?.bestStreak ?? 0 },
+      consistencyScore,
     });
   } catch (error) {
     return handleApiError(error);

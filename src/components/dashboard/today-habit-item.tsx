@@ -12,27 +12,29 @@ import { useCompleteHabit, type DashboardHabit } from "@/hooks/use-dashboard";
 
 export function TodayHabitItem({ habit }: { habit: DashboardHabit }) {
   const completeHabit = useCompleteHabit();
-  const [justCompleted, setJustCompleted] = useState(false);
+  const [justCompletedStatus, setJustCompletedStatus] = useState<"DONE" | "PARTIAL" | null>(null);
   const color = CATEGORY_COLORS[habit.category] ?? "#6366F1";
 
-  async function handleComplete() {
-    if (habit.completedToday || completeHabit.isPending) return;
+  async function handleComplete(status: "DONE" | "PARTIAL") {
+    if (habit.todayCompletionStatus || completeHabit.isPending) return;
     try {
-      const result = await completeHabit.mutateAsync(habit.id);
-      setJustCompleted(true);
+      const result = await completeHabit.mutateAsync({ habitId: habit.id, status });
+      setJustCompletedStatus(status);
       celebrateCompletion(result);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't complete this habit.");
     }
   }
 
-  const done = habit.completedToday || justCompleted;
+  const completionStatus = habit.todayCompletionStatus ?? justCompletedStatus;
+  const done = completionStatus === "DONE";
+  const partial = completionStatus === "PARTIAL";
 
   return (
     <div
       className={cn(
         "flex items-center gap-3 rounded-xl border border-border p-3.5 transition-colors",
-        done && "bg-muted/40"
+        (done || partial) && "bg-muted/40"
       )}
     >
       <div
@@ -61,19 +63,38 @@ export function TodayHabitItem({ habit }: { habit: DashboardHabit }) {
         </div>
       </div>
 
-      <Badge variant="secondary" className="hidden shrink-0 text-xs sm:inline-flex">
-        +{habit.xpReward} XP
-      </Badge>
+      {!done && !partial && (
+        <Badge variant="secondary" className="hidden shrink-0 text-xs sm:inline-flex">
+          +{habit.xpReward} XP
+        </Badge>
+      )}
+
+      {!done && !partial && (
+        <Button
+          size="icon"
+          variant="outline"
+          className="h-10 w-10 shrink-0 rounded-full border-primary/40 text-primary hover:bg-primary/10"
+          disabled={completeHabit.isPending}
+          onClick={() => handleComplete("PARTIAL")}
+          aria-label={`Mark ${habit.name} as partially complete`}
+        >
+          <DynamicIcon name="CircleDashed" className="h-4 w-4" />
+        </Button>
+      )}
 
       <Button
         size="icon"
-        variant={done ? "secondary" : "outline"}
-        className={cn("shrink-0 rounded-full", done && "border-success bg-success/15 text-success")}
-        disabled={done || completeHabit.isPending}
-        onClick={handleComplete}
-        aria-label={done ? "Completed" : `Mark ${habit.name} as complete`}
+        variant={done || partial ? "secondary" : "outline"}
+        className={cn(
+          "h-10 w-10 shrink-0 rounded-full",
+          done && "border-success bg-success/15 text-success",
+          partial && "border-primary bg-primary/15 text-primary"
+        )}
+        disabled={done || partial || completeHabit.isPending}
+        onClick={() => handleComplete("DONE")}
+        aria-label={done ? `${habit.name} completed today` : partial ? `${habit.name} partially completed today` : `Mark ${habit.name} as complete`}
       >
-        <DynamicIcon name={done ? "Check" : "Circle"} className="h-4 w-4" />
+        <DynamicIcon name={done ? "Check" : partial ? "CircleDashed" : "Circle"} className="h-4 w-4" />
       </Button>
     </div>
   );

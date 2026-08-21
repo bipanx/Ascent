@@ -32,7 +32,7 @@ const FEATURES = [
       "Structured lessons on discipline, fitness, and focus — each one can spin up a real habit in your tracker, not just a video you forget.",
   },
   {
-    icon: "LineChart",
+    icon: "ChartLine",
     title: "Progress you can actually read",
     description:
       "Clear trends on your best and weakest habits, your most consistent day, and an automated weekly review with one concrete recommendation.",

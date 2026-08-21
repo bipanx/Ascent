@@ -10,6 +10,8 @@ import {
   meetsBadgeCriteria,
   type BadgeCriteria,
   type BadgeEvalStats,
+  type CompletionStatus,
+  scaleRewardForStatus,
 } from "@/lib/gamification";
 import { NotificationService } from "@/lib/notifications/service";
 
@@ -18,6 +20,7 @@ function startOfDay(d: Date) {
 }
 
 export interface CompleteHabitResult {
+  status: CompletionStatus;
   xpEarned: number;
   coinsEarned: number;
   habitStreak: number;
@@ -33,12 +36,19 @@ export interface CompleteHabitResult {
  * badge/level rule in the product funnels through here (spec §8, §9) so
  * completing a habit from the dashboard, the habit detail page, or a
  * course "habit assignment" lesson all behave identically.
+ *
+ * `status` defaults to "DONE". A "PARTIAL" completion still advances the
+ * streak exactly like a full one (spec §7/§9 — showing up is what matters,
+ * not perfection) but earns a scaled-down reward for that single day. The
+ * existing habitId+date uniqueness guard below is what prevents a user from
+ * completing DONE then PARTIAL (or vice versa) the same day to double-dip.
  */
 export async function completeHabit(
   userId: string,
   habitId: string,
-  opts: { note?: string; durationMinutes?: number } = {}
+  opts: { note?: string; durationMinutes?: number; status?: CompletionStatus } = {}
 ): Promise<CompleteHabitResult> {
+  const status: CompletionStatus = opts.status ?? "DONE";
   const result = await prisma.$transaction(async (tx) => {
     const habit = await tx.habit.findFirst({ where: { id: habitId, userId } });
     if (!habit) throw new ApiError(404, "Habit not found.");
@@ -52,16 +62,18 @@ export async function completeHabit(
 
     // --- XP / coins for this completion -----------------------------------
     const base = DIFFICULTY_BASE_REWARD[(habit.difficulty as Difficulty) ?? "MEDIUM"];
-    let xpEarned = habit.xpReward || base.xp;
-    let coinsEarned = habit.coinReward || base.coins;
+    const rawReward = { xp: habit.xpReward || base.xp, coins: habit.coinReward || base.coins };
+    let { xp: xpEarned, coins: coinsEarned } = scaleRewardForStatus(rawReward, status);
 
     // --- per-habit streak ----------------------------------------------------
+    // A PARTIAL day counts the same as DONE for streak purposes — only the
+    // reward amount below is scaled down, not whether the day "counts".
     const habitMissed = habit.lastCompletedAt ? missedDaysSince(habit.lastCompletedAt, today) : 0;
     const newHabitStreak = !habit.lastCompletedAt || habitMissed === 0 ? habit.currentStreak + 1 : 1;
     const newHabitBestStreak = Math.max(habit.bestStreak, newHabitStreak);
 
     await tx.habitCompletion.create({
-      data: { habitId, userId, date: today, note: opts.note, durationMinutes: opts.durationMinutes, xpEarned, coinsEarned },
+      data: { habitId, userId, date: today, status, note: opts.note, durationMinutes: opts.durationMinutes, xpEarned, coinsEarned },
     });
 
     await tx.habit.update({
@@ -169,6 +181,7 @@ export async function completeHabit(
     const recovery = habitMissed > 0 ? getRecoveryStatus(0, habit.name) : null;
 
     return {
+      status,
       xpEarned,
       coinsEarned,
       habitStreak: newHabitStreak,

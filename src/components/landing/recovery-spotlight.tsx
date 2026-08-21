@@ -5,7 +5,7 @@ export function RecoverySpotlight() {
     <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
       <div className="grid items-center gap-10 rounded-3xl border border-border bg-card p-8 md:grid-cols-2 md:p-12">
         <div>
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-streak/15 px-3 py-1 text-xs font-medium text-streak-foreground">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-streak/15 px-3 py-1 text-xs font-medium text-streak">
             <DynamicIcon name="HeartHandshake" className="h-3.5 w-3.5" />
             Recovery Mode
           </div>

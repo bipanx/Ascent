@@ -9,13 +9,13 @@ export function DailyMotivationCard() {
   const { data, isLoading } = useDailyMotivation();
 
   return (
-    <Card className="border-primary/20 bg-primary/5">
+    <Card className="border-ai/20 bg-ai/5">
       <CardContent className="flex gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ai/15 text-ai">
           <DynamicIcon name="Sparkles" className="h-4 w-4" />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">Today&apos;s motivation</p>
+          <p className="text-xs font-medium text-muted-foreground">✨ Your coach</p>
           {isLoading ? (
             <Skeleton className="mt-2 h-4 w-4/5" />
           ) : (

@@ -22,7 +22,7 @@ export function AIRecommendationCard({ habits }: { habits: DashboardHabit[] }) {
 
   async function handleStart() {
     try {
-      const result = await completeHabit.mutateAsync(target!.id);
+      const result = await completeHabit.mutateAsync({ habitId: target!.id });
       celebrateCompletion(result);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't complete this habit.");
@@ -32,7 +32,7 @@ export function AIRecommendationCard({ habits }: { habits: DashboardHabit[] }) {
   return (
     <Card>
       <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ai/10 text-ai">
           <DynamicIcon name="Lightbulb" className="h-4 w-4" />
         </div>
         <p className="min-w-0 flex-1 text-sm">

@@ -6,7 +6,46 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
-const Select = SelectPrimitive.Root
+/**
+ * Base UI's `<Select.Value>` only renders the selected item's *label*
+ * (rather than its raw `value`) when `<Select.Root items>` is supplied —
+ * mounting `<Select.Item>` children isn't enough on its own, since
+ * `SelectContent` is portaled and only mounted while the popup is open.
+ * Every call site in this app composes `<Select><SelectTrigger><SelectValue />
+ * </SelectTrigger><SelectContent>{items}</SelectContent></Select>` without
+ * passing `items` explicitly, so this walks the already-known item tree
+ * once here and derives it automatically — no per-call-site changes needed.
+ */
+function collectSelectItemLabels(children: React.ReactNode, acc: Record<string, React.ReactNode> = {}) {
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return
+    const props = child.props as { value?: unknown; children?: React.ReactNode }
+    if (child.type === SelectItem) {
+      if (props.value !== undefined && props.value !== null) {
+        acc[String(props.value)] = props.children
+      }
+      return
+    }
+    if (props.children) collectSelectItemLabels(props.children, acc)
+  })
+  return acc
+}
+
+function Select<Value, Multiple extends boolean | undefined = false>({
+  items,
+  children,
+  ...props
+}: SelectPrimitive.Root.Props<Value, Multiple>) {
+  const derivedItems = React.useMemo(
+    () => items ?? collectSelectItemLabels(children),
+    [items, children]
+  )
+  return (
+    <SelectPrimitive.Root items={derivedItems} {...props}>
+      {children}
+    </SelectPrimitive.Root>
+  )
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (

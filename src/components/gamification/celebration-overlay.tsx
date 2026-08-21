@@ -29,7 +29,7 @@ export function CelebrationOverlay() {
       <Dialog open={!!badge} onOpenChange={(open) => !open && dismissBadge()}>
         <DialogContent className="max-w-sm text-center">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-coin/20 motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-500">
-            <DynamicIcon name={badge?.icon ?? "Trophy"} className="h-10 w-10 text-coin-foreground" />
+            <DynamicIcon name={badge?.icon ?? "Trophy"} className="h-10 w-10 text-coin" />
           </div>
           <DialogTitle className="mt-4 text-2xl">Badge unlocked!</DialogTitle>
           <DialogDescription className="text-base">

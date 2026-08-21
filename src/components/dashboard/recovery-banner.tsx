@@ -12,7 +12,7 @@ export function RecoveryBanner({ recovery }: { recovery: NonNullable<DashboardRe
         <div>
           <p className="text-sm font-semibold">{recovery.headline}</p>
           <p className="mt-0.5 text-sm text-muted-foreground">{recovery.message}</p>
-          {recovery.suggestion && <p className="mt-1 text-sm font-medium text-streak-foreground">{recovery.suggestion}</p>}
+          {recovery.suggestion && <p className="mt-1 text-sm font-medium text-streak">{recovery.suggestion}</p>}
         </div>
       </CardContent>
     </Card>

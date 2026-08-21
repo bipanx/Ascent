@@ -6,6 +6,7 @@ import { Sidebar } from "./sidebar";
 import { BottomNav } from "./bottom-nav";
 import { Topbar } from "./topbar";
 import { CelebrationOverlay } from "@/components/gamification/celebration-overlay";
+import { AIBubble } from "@/components/coach/ai-bubble";
 
 const COLLAPSE_KEY = "ascent:sidebar-collapsed";
 
@@ -13,6 +14,10 @@ export function AppShell({ session, children }: { session: Session; children: Re
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
+    // One-time hydration-safe read of a persisted UI preference: must stay
+    // an effect (localStorage doesn't exist during SSR/the hydration
+    // render), so the post-mount setState here is intentional.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
   }, []);
 
@@ -33,6 +38,7 @@ export function AppShell({ session, children }: { session: Session; children: Re
       </div>
       <BottomNav />
       <CelebrationOverlay />
+      <AIBubble />
     </div>
   );
 }

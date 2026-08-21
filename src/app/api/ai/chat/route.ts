@@ -11,8 +11,8 @@ export async function POST(req: NextRequest) {
       throw new ApiError(429, "You're sending messages too quickly. Please wait a moment.");
     }
 
-    const { conversationId, message } = chatSchema.parse(await req.json());
-    const result = await AIService.chat(session.user.id, conversationId ?? null, message);
+    const { conversationId, message, checkInId, attachment } = chatSchema.parse(await req.json());
+    const result = await AIService.chat(session.user.id, conversationId ?? null, message, checkInId, attachment);
     return NextResponse.json(result);
   } catch (error) {
     return handleApiError(error);

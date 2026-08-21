@@ -16,7 +16,7 @@ const PHASE_2_SECTIONS = [
   { icon: "Swords", title: "Challenges management", description: "Create and schedule new community challenges." },
   { icon: "Trophy", title: "Badge management", description: "Define new badges and criteria without a redeploy." },
   { icon: "Bell", title: "Notification broadcast", description: "Send announcements to all or segmented users." },
-  { icon: "LineChart", title: "Product analytics", description: "Signups, retention, engagement funnels (spec §35)." },
+  { icon: "ChartLine", title: "Product analytics", description: "Signups, retention, engagement funnels (spec §35)." },
   { icon: "Users", title: "Community moderation queue", description: "Bulk moderation tools beyond individual reports." },
 ];
 
@@ -59,7 +59,7 @@ export function AdminClient() {
               <StatCard icon="Flag" label="Open reports" value={stats.openReportCount} />
               <StatCard icon="Swords" label="Challenges" value={stats.challengeCount} />
               <StatCard icon="GraduationCap" label="Courses" value={stats.courseCount} />
-              <StatCard icon="CheckCircle2" label="Completions today" value={stats.habitCompletionsToday} />
+              <StatCard icon="CircleCheckBig" label="Completions today" value={stats.habitCompletionsToday} />
             </div>
           )}
         </TabsContent>

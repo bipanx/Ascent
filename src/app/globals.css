@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -49,6 +49,12 @@
   --color-streak-foreground: var(--streak-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  /* AI accent — reserved specifically for AI Coach / AI-bubble / AI-proposed
+     surfaces, deliberately separate from --primary so "AI = indigo" reads
+     consistently instead of AI surfaces accidentally matching every other
+     button in the app. */
+  --color-ai: var(--ai);
+  --color-ai-foreground: var(--ai-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -59,90 +65,108 @@
 }
 
 :root {
-  --background: oklch(0.995 0.003 264);
-  --foreground: oklch(0.19 0.025 264);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.19 0.025 264);
+  /* Gen-Z / AI-first / premium palette (Navy = brand/trust, Emerald =
+     growth/money, Indigo = AI, Amber = achievements). Values are exact
+     OKLCH conversions of the brand hex palette, not eyeballed. */
+  --background: oklch(0.984 0.003 247.9); /* Soft White #F8FAFC */
+  --foreground: oklch(0.208 0.04 265.8); /* Navy #0F172A */
+  --card: oklch(1 0 0); /* White #FFFFFF */
+  --card-foreground: oklch(0.208 0.04 265.8);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.19 0.025 264);
-  --primary: oklch(0.5 0.19 278);
-  --primary-foreground: oklch(0.98 0.012 278);
-  --secondary: oklch(0.96 0.012 270);
-  --secondary-foreground: oklch(0.26 0.03 270);
-  --muted: oklch(0.96 0.01 268);
-  --muted-foreground: oklch(0.5 0.025 265);
-  --accent: oklch(0.94 0.035 276);
-  --accent-foreground: oklch(0.3 0.06 276);
-  --destructive: oklch(0.58 0.21 25);
-  --border: oklch(0.9 0.012 265);
-  --input: oklch(0.9 0.012 265);
-  --ring: oklch(0.6 0.15 278);
-  --chart-1: oklch(0.56 0.19 278);
-  --chart-2: oklch(0.75 0.15 75);
-  --chart-3: oklch(0.62 0.14 155);
-  --chart-4: oklch(0.68 0.15 220);
-  --chart-5: oklch(0.62 0.2 15);
-  --radius: 0.75rem;
-  --sidebar: oklch(0.975 0.006 268);
-  --sidebar-foreground: oklch(0.22 0.025 265);
-  --sidebar-primary: oklch(0.5 0.19 278);
-  --sidebar-primary-foreground: oklch(0.98 0.012 278);
-  --sidebar-accent: oklch(0.94 0.03 276);
-  --sidebar-accent-foreground: oklch(0.3 0.06 276);
-  --sidebar-border: oklch(0.9 0.012 265);
-  --sidebar-ring: oklch(0.6 0.15 278);
+  --popover-foreground: oklch(0.208 0.04 265.8);
+  --primary: oklch(0.208 0.04 265.8); /* Navy — brand/trust */
+  --primary-foreground: oklch(0.984 0.003 247.9);
+  --secondary: oklch(0.96 0.012 265);
+  --secondary-foreground: oklch(0.26 0.035 265);
+  --muted: oklch(0.96 0.008 260);
+  --muted-foreground: oklch(0.554 0.041 257.4); /* Slate #64748B */
+  --accent: oklch(0.94 0.025 265);
+  --accent-foreground: oklch(0.28 0.045 265);
+  --destructive: oklch(0.637 0.208 25.3); /* Red #EF4444 */
+  --border: oklch(0.9 0.012 260);
+  --input: oklch(0.9 0.012 260);
+  --ring: oklch(0.5 0.06 265);
+  --chart-1: oklch(0.208 0.04 265.8); /* Navy */
+  --chart-2: oklch(0.769 0.165 70.1); /* Amber */
+  --chart-3: oklch(0.696 0.149 162.5); /* Emerald — income/positive */
+  --chart-4: oklch(0.585 0.204 277.1); /* Indigo */
+  --chart-5: oklch(0.637 0.208 25.3); /* Red — expense/negative */
+  --radius: 0.875rem;
+  --sidebar: oklch(0.975 0.006 260);
+  --sidebar-foreground: oklch(0.22 0.03 265);
+  --sidebar-primary: oklch(0.208 0.04 265.8);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.9);
+  --sidebar-accent: oklch(0.94 0.025 265);
+  --sidebar-accent-foreground: oklch(0.28 0.045 265);
+  --sidebar-border: oklch(0.9 0.012 260);
+  --sidebar-ring: oklch(0.5 0.06 265);
 
-  --xp: oklch(0.5 0.19 278);
-  --xp-foreground: oklch(0.98 0.012 278);
-  --coin: oklch(0.78 0.15 85);
-  --coin-foreground: oklch(0.28 0.06 85);
-  --streak: oklch(0.63 0.19 40);
-  --streak-foreground: oklch(0.98 0.02 40);
-  --success: oklch(0.6 0.14 155);
-  --success-foreground: oklch(0.98 0.02 155);
+  /* AI accent — Indigo #6366F1, reserved for AI Coach / bubble / proposed-action surfaces. */
+  --ai: oklch(0.585 0.204 277.1);
+  --ai-foreground: oklch(0.98 0.012 277);
+
+  /* Gamification — consolidated onto the Amber/Gold family (spec reuses
+     one hex, #F59E0B, for both "Achievement" and "Warning"). */
+  --xp: oklch(0.769 0.165 70.1); /* Amber */
+  --xp-foreground: oklch(0.25 0.05 70);
+  --coin: oklch(0.8 0.14 80); /* Gold, distinct shade from XP */
+  --coin-foreground: oklch(0.28 0.06 80);
+  --streak: oklch(0.72 0.17 45); /* warm flame-amber */
+  --streak-foreground: oklch(0.2 0.05 45);
+  --success: oklch(0.696 0.149 162.5); /* Emerald #10B981 */
+  --success-foreground: oklch(0.98 0.02 162.5);
 }
 
 .dark {
-  --background: oklch(0.16 0.015 265);
-  --foreground: oklch(0.96 0.008 265);
-  --card: oklch(0.2 0.017 266);
-  --card-foreground: oklch(0.96 0.008 265);
-  --popover: oklch(0.2 0.017 266);
-  --popover-foreground: oklch(0.96 0.008 265);
-  --primary: oklch(0.72 0.16 278);
-  --primary-foreground: oklch(0.16 0.03 278);
-  --secondary: oklch(0.27 0.02 266);
-  --secondary-foreground: oklch(0.94 0.01 265);
-  --muted: oklch(0.25 0.017 266);
-  --muted-foreground: oklch(0.68 0.02 265);
-  --accent: oklch(0.3 0.05 276);
-  --accent-foreground: oklch(0.94 0.02 276);
-  --destructive: oklch(0.65 0.2 25);
+  /* Dark-mode surfaces are already navy (#070B14/#0F172A per spec), so
+     Navy can't double as the accent color here — it would vanish into the
+     background. Emerald takes over as the primary action color in dark
+     mode (the spec's own dark palette only carries Emerald + Indigo
+     forward as pops), while Indigo (--ai) stays reserved for AI. */
+  --background: oklch(0.15 0.021 264.3); /* #070B14 */
+  --foreground: oklch(0.984 0.003 247.9); /* Soft White */
+  --card: oklch(0.208 0.04 265.8); /* #0F172A */
+  --card-foreground: oklch(0.984 0.003 247.9);
+  --popover: oklch(0.208 0.04 265.8);
+  --popover-foreground: oklch(0.984 0.003 247.9);
+  --primary: oklch(0.72 0.14 162.5); /* Emerald — dark-mode action color */
+  --primary-foreground: oklch(0.16 0.03 162.5);
+  --secondary: oklch(0.245 0.039 264.4); /* #172033 */
+  --secondary-foreground: oklch(0.94 0.01 260);
+  --muted: oklch(0.245 0.039 264.4); /* #172033 */
+  --muted-foreground: oklch(0.711 0.035 256.8); /* dark Muted #94A3B8 */
+  --accent: oklch(0.28 0.05 162.5);
+  --accent-foreground: oklch(0.9 0.05 162.5);
+  --destructive: oklch(0.68 0.2 25.3);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.65 0.15 278);
-  --chart-1: oklch(0.72 0.16 278);
-  --chart-2: oklch(0.8 0.14 80);
-  --chart-3: oklch(0.68 0.13 155);
-  --chart-4: oklch(0.72 0.13 220);
-  --chart-5: oklch(0.68 0.18 18);
-  --sidebar: oklch(0.19 0.017 266);
-  --sidebar-foreground: oklch(0.94 0.008 265);
-  --sidebar-primary: oklch(0.72 0.16 278);
-  --sidebar-primary-foreground: oklch(0.16 0.03 278);
-  --sidebar-accent: oklch(0.28 0.04 276);
-  --sidebar-accent-foreground: oklch(0.94 0.02 276);
+  --ring: oklch(0.72 0.14 162.5);
+  --chart-1: oklch(0.72 0.14 162.5); /* Emerald */
+  --chart-2: oklch(0.8 0.16 75); /* Amber */
+  --chart-3: oklch(0.72 0.15 162.5); /* Emerald — income/positive */
+  --chart-4: oklch(0.72 0.16 277.1); /* Indigo */
+  --chart-5: oklch(0.68 0.2 25.3); /* Red — expense/negative */
+  --sidebar: oklch(0.208 0.04 265.8); /* #0F172A */
+  --sidebar-foreground: oklch(0.94 0.008 260);
+  --sidebar-primary: oklch(0.72 0.14 162.5);
+  --sidebar-primary-foreground: oklch(0.16 0.03 162.5);
+  --sidebar-accent: oklch(0.28 0.05 162.5);
+  --sidebar-accent-foreground: oklch(0.9 0.05 162.5);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.65 0.15 278);
+  --sidebar-ring: oklch(0.72 0.14 162.5);
 
-  --xp: oklch(0.72 0.16 278);
-  --xp-foreground: oklch(0.16 0.03 278);
-  --coin: oklch(0.8 0.14 85);
-  --coin-foreground: oklch(0.22 0.05 85);
-  --streak: oklch(0.7 0.18 42);
-  --streak-foreground: oklch(0.18 0.04 42);
-  --success: oklch(0.68 0.14 155);
-  --success-foreground: oklch(0.16 0.03 155);
+  /* AI accent stays Indigo in dark mode too, just lightened for contrast. */
+  --ai: oklch(0.72 0.16 277.1);
+  --ai-foreground: oklch(0.16 0.03 277);
+
+  --xp: oklch(0.8 0.16 75); /* Amber */
+  --xp-foreground: oklch(0.2 0.05 75);
+  --coin: oklch(0.82 0.14 82);
+  --coin-foreground: oklch(0.22 0.05 82);
+  --streak: oklch(0.75 0.18 48);
+  --streak-foreground: oklch(0.18 0.05 48);
+  --success: oklch(0.72 0.14 162.5); /* Emerald */
+  --success-foreground: oklch(0.16 0.03 162.5);
 }
 
 @layer base {

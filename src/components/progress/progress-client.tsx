@@ -33,6 +33,19 @@ export function ProgressClient() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardContent className="flex items-center gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <DynamicIcon name="Gauge" className="h-6 w-6" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-heading text-2xl font-bold leading-tight">{data.consistencyScore} / 100</p>
+            <p className="text-sm font-medium">Consistency Score</p>
+            <p className="text-xs text-muted-foreground">Based on completion rate, streaks, and consistency.</p>
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <InsightCard icon="Trophy" label="Best habit" value={data.bestHabit?.name ?? "—"} sub={data.bestHabit ? `${data.bestHabit.completionRate}% completion` : undefined} />
         <InsightCard icon="TrendingDown" label="Needs attention" value={data.weakestHabit?.name ?? "—"} sub={data.weakestHabit ? `${data.weakestHabit.completionRate}% completion` : undefined} />
@@ -75,8 +88,8 @@ export function ProgressClient() {
                 <Stat label="XP earned" value={`${reviewData.review.xpEarned}`} />
                 <Stat label="Weakest habit" value={reviewData.review.weakestHabitRate !== null ? `${reviewData.review.weakestHabitRate}%` : "—"} />
               </div>
-              <div className="flex gap-2 rounded-xl bg-accent p-3 text-accent-foreground">
-                <DynamicIcon name="Sparkles" className="h-4 w-4 shrink-0" />
+              <div className="flex gap-2 rounded-xl bg-ai/10 p-3 text-foreground">
+                <DynamicIcon name="Sparkles" className="h-4 w-4 shrink-0 text-ai" />
                 <p className="text-sm">{reviewData.review.aiRecommendation}</p>
               </div>
             </div>

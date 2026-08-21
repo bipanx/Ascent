@@ -15,7 +15,15 @@ export async function GET(_req: NextRequest, { params }: Params) {
     });
     if (!conversation) throw new ApiError(404, "Conversation not found.");
 
-    return NextResponse.json({ conversation });
+    // Any action(s) still awaiting the user's Create/Change/Cancel decision
+    // (spec §13) — surfaced so re-opening or reloading this conversation
+    // doesn't lose an outstanding proposal.
+    const pendingActions = await prisma.aIAction.findMany({
+      where: { conversationId: id, userId: session.user.id, status: "PROPOSED" },
+      orderBy: { createdAt: "asc" },
+    });
+
+    return NextResponse.json({ conversation, pendingActions });
   } catch (error) {
     return handleApiError(error);
   }

@@ -39,7 +39,7 @@ function LoginFields({ googleEnabled }: { googleEnabled: boolean }) {
       {googleEnabled && (
         <>
           <Button type="button" variant="outline" className="w-full" onClick={() => signIn("google", { callbackUrl })}>
-            <DynamicIcon name="Chrome" className="h-4 w-4" /> Continue with Google
+            <DynamicIcon name="Globe" className="h-4 w-4" /> Continue with Google
           </Button>
           <div className="flex items-center gap-3">
             <Separator className="flex-1" />

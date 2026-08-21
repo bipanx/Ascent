@@ -218,11 +218,11 @@ export function OnboardingFlow() {
           {step === 5 && (
             <div className="flex flex-col items-center gap-3 py-4 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/15">
-                <DynamicIcon name="CheckCircle2" className="h-8 w-8 text-success" />
+                <DynamicIcon name="CircleCheckBig" className="h-8 w-8 text-success" />
               </div>
               <p className="font-heading text-lg font-semibold">Your personal growth system is ready.</p>
               <p className="text-sm text-muted-foreground">
-                We've created your goal and {habits.filter((h) => h.name.trim()).length || 1} starter habit
+                We&apos;ve created your goal and {habits.filter((h) => h.name.trim()).length || 1} starter habit
                 {habits.filter((h) => h.name.trim()).length === 1 ? "" : "s"}. You can adjust anything from the Habits
                 tab.
               </p>

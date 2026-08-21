@@ -9,6 +9,8 @@ export const notificationPreferenceSchema = z.object({
   communityInteraction: z.boolean().optional(),
   achievementAlerts: z.boolean().optional(),
   weeklyReview: z.boolean().optional(),
+  budgetAlerts: z.boolean().optional(),
+  savingsMilestones: z.boolean().optional(),
   quietHoursStart: z
     .string()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/)

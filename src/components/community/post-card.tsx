@@ -123,7 +123,7 @@ export function PostCard({ post, currentUserId }: { post: Post; currentUserId?: 
 
             <DropdownMenu>
               <DropdownMenuTrigger className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
-                <DynamicIcon name="MoreHorizontal" className="h-4 w-4" />
+                <DynamicIcon name="Ellipsis" className="h-4 w-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {isOwner ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -21,11 +21,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { DynamicIcon } from "@/components/dynamic-icon";
 import { cn } from "@/lib/utils";
 import { HABIT_CATEGORIES, FREQUENCY_TYPES, DIFFICULTIES, type HabitInput } from "@/lib/validations/habits";
 import { CATEGORY_COLORS, FREQUENCY_LABELS, DIFFICULTY_LABELS } from "@/lib/constants";
+import { DIFFICULTY_BASE_REWARD, type Difficulty } from "@/lib/gamification";
 import { useCreateHabit, useUpdateHabit, type Habit } from "@/hooks/use-habits";
+import { useGoals } from "@/hooks/use-goals";
 
 const ICON_CHOICES = [
   "Sparkles", "Footprints", "BookOpen", "GlassWater", "Timer", "Dumbbell",
@@ -33,6 +36,12 @@ const ICON_CHOICES = [
 ];
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const NONE = "__none__";
+
+function todayISODate() {
+  return new Date().toISOString().slice(0, 10);
+}
 
 interface FormState {
   name: string;
@@ -42,9 +51,14 @@ interface FormState {
   frequencyType: string;
   days: number[];
   targetPerPeriod: number;
+  reminderEnabled: boolean;
   reminderTime: string;
   difficulty: string;
   notes: string;
+  goalId: string; // NONE = unlinked
+  xpReward: string; // "" = use the difficulty default
+  coinReward: string;
+  startDate: string; // yyyy-mm-dd
 }
 
 const DEFAULT_STATE: FormState = {
@@ -55,9 +69,14 @@ const DEFAULT_STATE: FormState = {
   frequencyType: "DAILY",
   days: [],
   targetPerPeriod: 1,
+  reminderEnabled: false,
   reminderTime: "",
   difficulty: "MEDIUM",
   notes: "",
+  goalId: NONE,
+  xpReward: "",
+  coinReward: "",
+  startDate: todayISODate(),
 };
 
 export function HabitFormDialog({
@@ -72,28 +91,41 @@ export function HabitFormDialog({
   const [form, setForm] = useState<FormState>(DEFAULT_STATE);
   const createHabit = useCreateHabit();
   const updateHabit = useUpdateHabit();
+  const { data: goalsData } = useGoals();
   const saving = createHabit.isPending || updateHabit.isPending;
 
-  useEffect(() => {
-    if (!open) return;
-    if (habit) {
-      const config = (habit.frequencyConfig as { days?: number[] } | null) ?? {};
-      setForm({
-        name: habit.name,
-        description: habit.description ?? "",
-        icon: habit.icon,
-        category: habit.category,
-        frequencyType: habit.frequencyType,
-        days: config.days ?? [],
-        targetPerPeriod: habit.targetPerPeriod,
-        reminderTime: habit.reminderTime ?? "",
-        difficulty: habit.difficulty,
-        notes: habit.notes ?? "",
-      });
-    } else {
-      setForm(DEFAULT_STATE);
+  // Re-seed the form whenever the dialog transitions to open, mirroring
+  // `habit` at that moment. Adjusting state during render (rather than in
+  // an effect) is the pattern React recommends for "reset on prop change" —
+  // it avoids an extra render pass. See https://react.dev/learn/you-might-not-need-an-effect
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      const config = (habit?.frequencyConfig as { days?: number[] } | null) ?? {};
+      setForm(
+        habit
+          ? {
+              name: habit.name,
+              description: habit.description ?? "",
+              icon: habit.icon,
+              category: habit.category,
+              frequencyType: habit.frequencyType,
+              days: config.days ?? [],
+              targetPerPeriod: habit.targetPerPeriod,
+              reminderEnabled: !!habit.reminderTime,
+              reminderTime: habit.reminderTime ?? "",
+              difficulty: habit.difficulty,
+              notes: habit.notes ?? "",
+              goalId: habit.goalId ?? NONE,
+              xpReward: habit.xpReward ? String(habit.xpReward) : "",
+              coinReward: habit.coinReward ? String(habit.coinReward) : "",
+              startDate: habit.startDate.slice(0, 10),
+            }
+          : DEFAULT_STATE
+      );
     }
-  }, [open, habit]);
+  }
 
   function toggleDay(day: number) {
     setForm((f) => ({ ...f, days: f.days.includes(day) ? f.days.filter((d) => d !== day) : [...f.days, day].sort() }));
@@ -115,9 +147,18 @@ export function HabitFormDialog({
       frequencyType: form.frequencyType,
       frequencyConfig: form.frequencyType === "SPECIFIC_DAYS" ? { days: form.days } : null,
       targetPerPeriod: form.targetPerPeriod,
-      reminderTime: form.reminderTime || undefined,
+      // Toggling the reminder off clears the time entirely rather than
+      // just hiding the input, so "off" round-trips to a real null.
+      reminderTime: form.reminderEnabled && form.reminderTime ? form.reminderTime : undefined,
       difficulty: form.difficulty,
       notes: form.notes || undefined,
+      goalId: form.goalId === NONE ? null : form.goalId,
+      // Blank/0 falls back to the difficulty-based default reward
+      // (completeHabit()'s `habit.xpReward || base.xp`) — send undefined,
+      // not 0, so that fallback keeps working.
+      xpReward: form.xpReward ? Number(form.xpReward) : undefined,
+      coinReward: form.coinReward ? Number(form.coinReward) : undefined,
+      startDate: form.startDate ? new Date(form.startDate) : undefined,
     } as unknown as Partial<HabitInput>;
 
     try {
@@ -229,16 +270,26 @@ export function HabitFormDialog({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="reminder">Reminder time (optional)</Label>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="reminder-toggle">Reminder</Label>
+              <Switch
+                id="reminder-toggle"
+                checked={form.reminderEnabled}
+                onCheckedChange={(checked) => setForm((f) => ({ ...f, reminderEnabled: checked }))}
+              />
+            </div>
+            {form.reminderEnabled && (
               <Input
                 id="reminder"
                 type="time"
                 value={form.reminderTime}
                 onChange={(e) => setForm((f) => ({ ...f, reminderTime: e.target.value }))}
               />
-            </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="target">Target per period</Label>
               <Input
@@ -250,7 +301,57 @@ export function HabitFormDialog({
                 onChange={(e) => setForm((f) => ({ ...f, targetPerPeriod: Number(e.target.value) || 1 }))}
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="start-date">Start date</Label>
+              <Input
+                id="start-date"
+                type="date"
+                value={form.startDate}
+                onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
+              />
+            </div>
           </div>
+
+          <div className="space-y-2">
+            <Label>Goal (optional)</Label>
+            <Select value={form.goalId} onValueChange={(v) => v && setForm((f) => ({ ...f, goalId: v }))}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>None</SelectItem>
+                {goalsData?.goals.map((g) => (
+                  <SelectItem key={g.id} value={g.id}>{g.title}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="xp-reward">XP reward (optional)</Label>
+              <Input
+                id="xp-reward"
+                type="number"
+                min={0}
+                max={200}
+                placeholder={String(DIFFICULTY_BASE_REWARD[form.difficulty as Difficulty]?.xp ?? 10)}
+                value={form.xpReward}
+                onChange={(e) => setForm((f) => ({ ...f, xpReward: e.target.value }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="coin-reward">Coin reward (optional)</Label>
+              <Input
+                id="coin-reward"
+                type="number"
+                min={0}
+                max={100}
+                placeholder={String(DIFFICULTY_BASE_REWARD[form.difficulty as Difficulty]?.coins ?? 2)}
+                value={form.coinReward}
+                onChange={(e) => setForm((f) => ({ ...f, coinReward: e.target.value }))}
+              />
+            </div>
+          </div>
+          <p className="-mt-2 text-xs text-muted-foreground">Leave blank to use the difficulty default.</p>
 
           <div className="space-y-2">
             <Label htmlFor="description">Description (optional)</Label>

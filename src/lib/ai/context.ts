@@ -88,6 +88,8 @@ export async function buildUserContext(userId: string): Promise<UserAIContext> {
       ? { title: courseProgress.course.title, progressPercent: courseProgress.progressPercent }
       : null,
     recovery: recovery ? { tier: recovery.tier, missedDays: recovery.missedDays } : null,
+    activeCheckIn: null,
+    financialSnapshot: null,
   };
 }
 

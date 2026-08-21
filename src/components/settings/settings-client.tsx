@@ -32,6 +32,8 @@ const NOTIFICATION_TOGGLES: { key: keyof NonNullable<ReturnType<typeof useNotifi
   { key: "communityInteraction", label: "Community interaction", description: "Comments and support on your posts." },
   { key: "achievementAlerts", label: "Achievements", description: "Badge unlocks and level-ups." },
   { key: "weeklyReview", label: "Weekly review", description: "Your automated weekly summary is ready." },
+  { key: "budgetAlerts", label: "Budget alerts", description: "Heads up as you approach or pass a budget." },
+  { key: "savingsMilestones", label: "Savings milestones", description: "Progress updates on your savings goals." },
 ];
 
 export function SettingsClient() {

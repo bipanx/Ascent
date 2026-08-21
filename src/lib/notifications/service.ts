@@ -8,7 +8,9 @@ export type NotificationType =
   | "AI_MOTIVATION"
   | "COMMUNITY_INTERACTION"
   | "ACHIEVEMENT"
-  | "WEEKLY_REVIEW";
+  | "WEEKLY_REVIEW"
+  | "BUDGET_ALERT"
+  | "SAVINGS_MILESTONE";
 
 const PREFERENCE_FIELD: Record<NotificationType, string> = {
   HABIT_REMINDER: "habitReminders",
@@ -19,9 +21,12 @@ const PREFERENCE_FIELD: Record<NotificationType, string> = {
   COMMUNITY_INTERACTION: "communityInteraction",
   ACHIEVEMENT: "achievementAlerts",
   WEEKLY_REVIEW: "weeklyReview",
+  BUDGET_ALERT: "budgetAlerts",
+  SAVINGS_MILESTONE: "savingsMilestones",
 };
 
-function isWithinQuietHours(start?: string | null, end?: string | null, now = new Date()): boolean {
+/** Shared with the AI check-in eligibility logic (src/lib/checkin.ts) — one definition of "quiet hours" for the whole app. */
+export function isWithinQuietHours(start?: string | null, end?: string | null, now = new Date()): boolean {
   if (!start || !end) return false;
   const [sh, sm] = start.split(":").map(Number);
   const [eh, em] = end.split(":").map(Number);
